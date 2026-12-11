@@ -17,7 +17,44 @@
     </label>
     <button class="button secondary" type="submit">Aggiorna stato</button>
   </form>
+  <form class="status-form" method="post" action="{{ url_for('tickets.change_assignment', ticket_id=ticket.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Assegna a
+      <select name="operatore_id">
+        <option value="">Non assegnato</option>
+        {% for staff in staff_users %}
+        <option value="{{ staff.id }}" {% if ticket.assegnato_a == staff.id %}selected{% endif %}>{{ staff.nome }} ({{ staff.ruolo }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="button secondary" type="submit">Assegna ticket</button>
+  </form>
   {% endif %}
+</section>
+<section class="panel">
+  <h2>Cronologia conversazione</h2>
+  {% if messages %}
+    <div class="ticket-list">
+      {% for message in messages %}
+      <article class="ticket-row">
+        <div>
+          <strong>{{ message.autore_nome }} · {{ message.autore_ruolo }}</strong>
+          <p>{{ message.messaggio }}</p>
+          <small>{{ message.creato_il }}</small>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p>Non ci sono ancora messaggi. Usa il modulo per aggiungere una risposta.</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('tickets.add_message', ticket_id=ticket.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Aggiungi un messaggio
+      <textarea name="messaggio" rows="4" maxlength="5000" required></textarea>
+    </label>
+    <button class="button" type="submit">Invia messaggio</button>
+  </form>
 </section>
 {% if is_staff %}
 <section class="panel">
