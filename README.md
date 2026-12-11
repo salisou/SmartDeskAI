@@ -1,145 +1,101 @@
-# SmartDesk AI – Help Desk
+# SmartDesk AI
 
-Applicazione didattica realizzata con **Python, Flask, SQLite e OpenAI** per gestire richieste di assistenza informatica.
+Sistema Help Desk sviluppato con Python, Flask e SQLite. Consente agli utenti di aprire e consultare ticket e al personale di assistenza di gestirli. L'integrazione AI è opzionale e produce esclusivamente bozze da verificare.
 
 ## Funzionalità
 
-- Registrazione, accesso e uscita degli utenti.
-- Password salvate con hash Werkzeug (mai in chiaro).
-- Creazione e consultazione dei ticket.
-- Categorie, priorità da 1 a 5 e stati del ticket.
-- Chiusura e riapertura dei ticket.
-- Generazione facoltativa di una proposta di risposta tramite OpenAI.
-- Persistenza SQLite e test automatici con pytest.
-
-> Il progetto è una base didattica. Prima di un utilizzo pubblico in produzione occorre aggiungere protezione CSRF, limitazione dei tentativi di accesso, logging strutturato, gestione delle migrazioni e una revisione di sicurezza.
+- Registrazione, login e logout.
+- Password memorizzate con hash Werkzeug.
+- Ruoli applicativi: utente, operatore e admin.
+- Creazione ticket con categoria, urgenza e stato.
+- Separazione dei ticket per utente e accesso staff.
+- Aggiornamento dello stato riservato a operatori e amministratori.
+- Protezione CSRF dei form.
+- Limitazione dei tentativi di registrazione e login.
+- Intestazioni HTTP di sicurezza.
+- Bozza di risposta AI opzionale.
+- Database SQLite e test automatici.
 
 ## Requisiti
 
-- Python 3.12 o superiore
-- pip
-- Una chiave API OpenAI solo se si desidera usare la funzione AI
+Python 3.12 o superiore, pip e ambiente virtuale.
 
-## Installazione
-
-### Windows PowerShell
+## Installazione su Windows PowerShell
 
 ```powershell
 git clone https://github.com/salisou/SmartDeskAI.git
 cd SmartDeskAI
+git checkout feature/helpdesk-core
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 Copy-Item .env.example .env
-python run.py
 ```
 
-### Linux / macOS
+Aprire `.env` e impostare una chiave segreta casuale lunga:
 
-```bash
-git clone https://github.com/salisou/SmartDeskAI.git
-cd SmartDeskAI
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-cp .env.example .env
-python run.py
-```
-
-Aprire http://127.0.0.1:8800 nel browser.
-
-## Configurazione
-
-Modificare il file `.env`:
-
-```dotenv
-SECRET_KEY=una-stringa-lunga-casuale-e-segreta
-DATABASE_PATH=data/smartdesk.db
-FLASK_DEBUG=true
-OPENAI_API_KEY=
-OPENAI_MODEL=gpt-4.1-mini
-```
-
-Per generare una chiave sicura:
-
-```bash
+```powershell
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Non pubblicare mai il file `.env` o la chiave API su GitHub. Se la chiave manca, l'applicazione continua a funzionare e la funzione AI mostra un messaggio esplicativo.
+Copiare il valore in `SECRET_KEY`. Non pubblicare mai il file `.env`.
 
-## Struttura del progetto
+## Avvio e test
 
-```text
-SmartDeskAI/
-├── app/
-│   ├── routes/
-│   │   ├── ai.py
-│   │   ├── auth.py
-│   │   ├── main.py
-│   │   └── tickets.py
-│   ├── templates/
-│   │   ├── base.html
-│   │   ├── dashboard.html
-│   │   ├── login.html
-│   │   ├── register.html
-│   │   ├── ticket_detail.html
-│   │   └── ticket_new.html
-│   ├── static/css/style.css
-│   ├── ai_service.py
-│   ├── auth_utils.py
-│   ├── database.py
-│   ├── exceptions.py
-│   ├── models.py
-│   └── repository.py
-├── tests/
-├── config.py
-├── run.py
-└── requirements.txt
-```
-
-## Concetti didattici
-
-1. **Modelli**: classi `Utente` e `Ticket`, attributi, metodi, costruttori, validazione, type hints e docstring.
-2. **Eccezioni**: errori applicativi personalizzati.
-3. **Database**: SQLite, tabelle, chiavi primarie, chiavi esterne e query parametrizzate.
-4. **Repository**: separazione tra logica applicativa e accesso ai dati.
-5. **Flask**: application factory, configurazione e Blueprint.
-6. **Autenticazione**: sessioni e password hash.
-7. **AI**: servizio isolato che propone una risposta, lasciando all'operatore la decisione finale.
-8. **Testing**: test unitari e test delle route.
-
-## Database
-
-Il database viene creato automaticamente al primo avvio. Le tabelle principali sono:
-
-- `utenti`: account e ruolo.
-- `tickets`: richieste di assistenza collegate all'utente che le ha aperte.
-
-## Test
-
-```bash
+```powershell
+python run.py
 pytest -v
 ```
 
-Controllo qualità:
+Aprire http://127.0.0.1:8800.
 
-```bash
-ruff check .
-black --check .
+## Configurazione AI (facoltativa)
+
+Inserire in `.env`:
+
+```dotenv
+OPENAI_API_KEY=la-tua-chiave
+OPENAI_MODEL=gpt-4.1-mini
 ```
 
-## Flusso di utilizzo
+Le funzioni AI sono riservate al personale di assistenza. La risposta generata è una bozza e deve essere verificata prima dell'invio. Non inserire password, token o dati personali non necessari nei ticket.
 
-1. Registrare un account.
-2. Accedere.
-3. Aprire un ticket indicando oggetto, descrizione, categoria e urgenza.
-4. Aprire il dettaglio del ticket.
-5. Richiedere, se configurata, una proposta di risposta AI.
-6. Chiudere il ticket quando l'intervento è terminato.
+## Ruoli
 
-## Licenza
+- `utente`: crea ticket e consulta esclusivamente i propri.
+- `operatore`: consulta tutti i ticket, aggiorna gli stati e genera bozze AI.
+- `admin`: dispone dei permessi dello staff.
 
-Progetto didattico. Aggiungere una licenza esplicita prima di consentire il riutilizzo o la distribuzione.
+La registrazione pubblica assegna sempre il ruolo `utente`. Non modificare manualmente i ruoli su un ambiente esposto a Internet: la procedura amministrativa dedicata deve essere aggiunta prima di una gestione utenti in produzione.
+
+## Sicurezza e produzione
+
+- Impostare `FLASK_ENV=production`, `SECRET_KEY` e un percorso database persistente.
+- Impostare `RATELIMIT_STORAGE_URI` su Redis o altro storage condiviso: lo storage in memoria è adatto solo allo sviluppo con un singolo processo.
+- Servire l'applicazione dietro HTTPS con un server WSGI, ad esempio Waitress.
+- Eseguire backup regolari del database.
+- Configurare logging e monitoraggio centralizzati.
+- Valutare un database server se aumentano utenti e richieste.
+- Eseguire test e revisione di sicurezza prima della messa online.
+
+## Struttura
+
+```text
+app/
+  routes/       Blueprint Flask
+  templates/    Pagine Jinja
+  static/       CSS e risorse
+  models.py     Modelli Utente e Ticket
+  repository.py Accesso ai dati
+  database.py   SQLite
+  exceptions.py Eccezioni applicative
+  ai_service.py Integrazione AI
+tests/          Test pytest
+config.py       Configurazioni
+run.py          Avvio locale
+```
+
+## Stato del progetto
+
+La branch `feature/helpdesk-core` contiene la base applicativa e le prime misure di sicurezza. Assegnazione ticket, cronologia conversazioni, allegati, gestione utenti da pannello admin e statistiche sono attività successive e non sono dichiarate implementate.
