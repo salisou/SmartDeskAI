@@ -20,6 +20,7 @@ class DevelopmentConfig:
     SESSION_COOKIE_SAMESITE = "Lax"
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024
     RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
+    LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
 
 
 class TestingConfig:
