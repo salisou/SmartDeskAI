@@ -8,27 +8,26 @@ from flask_limiter.util import get_remote_address
 from flask_wtf.csrf import CSRFProtect
 
 from app.database import init_app as init_database
+
+csrf = CSRFProtect()
+limiter = Limiter(key_func=get_remote_address, default_limits=[])
+
+# Le route importano limiter: l'estensione deve esistere prima dei Blueprint.
 from app.routes.ai import ai_bp
 from app.routes.auth import auth_bp
 from app.routes.main import main_bp
 from app.routes.tickets import tickets_bp
 
-csrf = CSRFProtect()
-limiter = Limiter(key_func=get_remote_address, default_limits=[])
-
 
 def create_app(test_config: dict | None = None) -> Flask:
-    """Crea e configura un'istanza Flask.
-
-    Args:
-        test_config: configurazione opzionale, utile nei test.
-
-    Returns:
-        L'applicazione Flask pronta per essere avviata.
-    """
+    """Crea e configura un'istanza Flask."""
     app = Flask(__name__, instance_relative_config=False)
     environment = os.getenv("FLASK_ENV", "development").lower()
-    config_name = "config.ProductionConfig" if environment == "production" else "config.DevelopmentConfig"
+    config_name = (
+        "config.ProductionConfig"
+        if environment == "production"
+        else "config.DevelopmentConfig"
+    )
     app.config.from_object(config_name)
 
     if test_config:
