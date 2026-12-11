@@ -20,6 +20,6 @@ def dashboard():
     """Mostra i ticket accessibili all'utente autenticato."""
     if not session.get("user_id"):
         return redirect(url_for("auth.login"))
-    user_id = session["user_id"]
-    tickets = list_tickets(None if session.get("role") == "admin" else user_id)
-    return render_template("dashboard.html", tickets=tickets)
+    is_staff = session.get("role") in {"operatore", "admin"}
+    tickets = list_tickets(None if is_staff else session["user_id"])
+    return render_template("dashboard.html", tickets=tickets, is_staff=is_staff)
