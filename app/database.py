@@ -1,4 +1,4 @@
-"""Connessioni e inizializzazione del database SQLite."""
+"""Connessioni, schema e migrazioni SQLite."""
 
 import sqlite3
 from pathlib import Path
@@ -25,24 +25,53 @@ CREATE TABLE IF NOT EXISTS tickets (
     stato TEXT NOT NULL DEFAULT 'APERTO'
         CHECK (stato IN ('APERTO', 'IN_LAVORAZIONE', 'CHIUSO')),
     risposta_ai TEXT,
+    assegnato_a INTEGER,
     creato_il TEXT NOT NULL,
     aggiornato_il TEXT NOT NULL,
-    FOREIGN KEY (utente_id) REFERENCES utenti (id) ON DELETE CASCADE
+    FOREIGN KEY (utente_id) REFERENCES utenti (id) ON DELETE CASCADE,
+    FOREIGN KEY (assegnato_a) REFERENCES utenti (id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS ticket_messaggi (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ticket_id INTEGER NOT NULL,
+    autore_id INTEGER NOT NULL,
+    messaggio TEXT NOT NULL,
+    creato_il TEXT NOT NULL,
+    FOREIGN KEY (ticket_id) REFERENCES tickets (id) ON DELETE CASCADE,
+    FOREIGN KEY (autore_id) REFERENCES utenti (id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_tickets_utente_id ON tickets (utente_id);
 CREATE INDEX IF NOT EXISTS idx_tickets_stato ON tickets (stato);
+CREATE INDEX IF NOT EXISTS idx_tickets_assegnato_a ON tickets (assegnato_a);
+CREATE INDEX IF NOT EXISTS idx_messaggi_ticket ON ticket_messaggi (ticket_id, creato_il);
 """
 
 
 def connect_db(database_path: str) -> sqlite3.Connection:
     """Apre una connessione SQLite con vincoli referenziali attivi."""
-    if database_path != ":memory:":
+    is_uri = database_path.startswith("file:")
+    if not is_uri and database_path != ":memory:":
         Path(database_path).parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(database_path)
+    connection = sqlite3.connect(database_path, uri=is_uri)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     return connection
+
+
+def _initialize_schema(connection: sqlite3.Connection) -> None:
+    """Crea le tabelle e aggiunge le colonne mancanti alle installazioni esistenti."""
+    connection.executescript(SCHEMA)
+    columns = {
+        row["name"] for row in connection.execute("PRAGMA table_info(tickets)")
+    }
+    if "assegnato_a" not in columns:
+        connection.execute(
+            "ALTER TABLE tickets ADD COLUMN assegnato_a INTEGER "
+            "REFERENCES utenti(id) ON DELETE SET NULL"
+        )
+    connection.commit()
 
 
 def get_db() -> sqlite3.Connection:
@@ -60,12 +89,19 @@ def close_db(_error: Exception | None = None) -> None:
 
 
 def init_app(app) -> None:
-    """Registra la chiusura della connessione e crea le tabelle."""
+    """Registra la chiusura e mantiene viva la connessione SQLite in-memory."""
     app.teardown_appcontext(close_db)
     database_path = app.config["DATABASE"]
+    if database_path == ":memory:":
+        database_path = f"file:smartdesk_{id(app)}?mode=memory&cache=shared"
+        app.config["DATABASE"] = database_path
+        anchor = connect_db(database_path)
+        app.extensions["smartdesk_db_anchor"] = anchor
+        _initialize_schema(anchor)
+        return
+
     connection = connect_db(database_path)
     try:
-        connection.executescript(SCHEMA)
-        connection.commit()
+        _initialize_schema(connection)
     finally:
         connection.close()
