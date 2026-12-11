@@ -9,7 +9,9 @@ Sistema Help Desk sviluppato con Python, Flask e SQLite. Consente agli utenti di
 - Ruoli applicativi: utente, operatore e admin.
 - Creazione ticket con categoria, urgenza e stato.
 - Separazione dei ticket per utente e accesso staff.
-- Aggiornamento dello stato riservato a operatori e amministratori.
+- Aggiornamento dello stato e assegnazione dei ticket riservati allo staff.
+- Conversazione e cronologia messaggi per ogni ticket.
+- Dashboard con statistiche per stato.
 - Protezione CSRF dei form.
 - Limitazione dei tentativi di registrazione e login.
 - Intestazioni HTTP di sicurezza.
@@ -98,4 +100,4 @@ run.py          Avvio locale
 
 ## Stato del progetto
 
-La branch `feature/helpdesk-core` contiene la base applicativa e le prime misure di sicurezza. Assegnazione ticket, cronologia conversazioni, allegati, gestione utenti da pannello admin e statistiche sono attività successive e non sono dichiarate implementate.
+La branch `feature/helpdesk-core` contiene la base applicativa e le prime misure di sicurezza. La branch include assegnazione dei ticket, cronologia conversazioni e statistiche di base. Upload allegati e gestione completa degli utenti da pannello amministrativo restano da completare e verificare.
