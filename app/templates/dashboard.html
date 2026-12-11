@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="page-heading">
-  <div><p class="eyebrow">AREA PERSONALE</p><h1>Ciao, {{ session.get('user_name') }}</h1></div>
-  <a class="button" href="{{ url_for('tickets.new_ticket') }}">Apri un ticket</a>
+  <div><p class="eyebrow">{% if is_staff %}AREA OPERATORE{% else %}AREA PERSONALE{% endif %}</p><h1>Ciao, {{ session.get('user_name') }}</h1></div>
+  {% if not is_staff %}<a class="button" href="{{ url_for('tickets.new_ticket') }}">Apri un ticket</a>{% endif %}
 </div>
 <section class="panel">
-  <h2>Ticket</h2>
+  <h2>{% if is_staff %}Tutti i ticket{% else %}I miei ticket{% endif %}</h2>
   {% if tickets %}
     <div class="ticket-list">
       {% for ticket in tickets %}
@@ -16,7 +16,7 @@
       {% endfor %}
     </div>
   {% else %}
-    <p>Non hai ancora ticket. Puoi crearne uno con il pulsante qui sopra.</p>
+    <p>{% if is_staff %}Non ci sono ticket da gestire.{% else %}Non hai ancora ticket. Puoi crearne uno con il pulsante qui sopra.{% endif %}</p>
   {% endif %}
 </section>
 {% endblock %}
