@@ -181,3 +181,68 @@ def test_upload_rifiuta_estensioni_non_consentite(client):
     )
     assert response.status_code == 200
     assert b"Formato non consentito" in response.data
+
+
+def test_utente_non_puo_accedere_alla_gestione_amministrativa(client):
+    register(client, "Grace Hopper", "grace@example.com")
+    response = client.get("/admin/users")
+    assert response.status_code == 403
+
+
+def test_admin_puo_creare_un_account_operatore(app, client):
+    from app.auth_utils import hash_password
+    from app.models import Utente
+    from app.repository import create_user, get_user_by_email
+
+    with app.app_context():
+        admin_id = create_user(
+            Utente(
+                nome="Amministratore",
+                email="admin@example.com",
+                password_hash=hash_password("password-admin-sicura"),
+                ruolo="admin",
+            )
+        )
+
+    with client.session_transaction() as session:
+        session["user_id"] = admin_id
+        session["user_name"] = "Amministratore"
+        session["role"] = "admin"
+
+    response = client.post(
+        "/admin/users",
+        data={
+            "nome": "Operatore Uno",
+            "email": "operatore@example.com",
+            "password": "password-operatore-sicura",
+            "ruolo": "operatore",
+        },
+    )
+    assert response.status_code == 302
+
+    with app.app_context():
+        operator = get_user_by_email("operatore@example.com")
+        assert operator is not None
+        assert operator.ruolo == "operatore"
+
+
+def test_database_in_memory_resta_disponibile_tra_le_richieste():
+    from app import create_app
+    from app.database import get_db
+
+    memory_app = create_app(
+        {
+            "TESTING": True,
+            "SECRET_KEY": "memory-test-secret",
+            "DATABASE": ":memory:",
+            "WTF_CSRF_ENABLED": False,
+            "RATELIMIT_ENABLED": False,
+        }
+    )
+    with memory_app.app_context():
+        row = get_db().execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'tickets'"
+        ).fetchone()
+        assert row is not None
+    response = memory_app.test_client().get("/")
+    assert response.status_code == 200
