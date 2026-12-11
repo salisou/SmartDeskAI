@@ -1,4 +1,6 @@
-"""Operazioni di persistenza per utenti e ticket."""
+"""Operazioni di persistenza per utenti, ticket e conversazioni."""
+
+from datetime import datetime, timezone
 
 from app.database import get_db
 from app.exceptions import (
@@ -7,6 +9,11 @@ from app.exceptions import (
     UserNotFoundError,
 )
 from app.models import Ticket, Utente
+
+
+def _now() -> str:
+    """Restituisce data e ora UTC in formato ISO."""
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def create_user(user: Utente) -> int:
@@ -35,11 +42,8 @@ def get_user_by_email(email: str) -> Utente | None:
     if row is None:
         return None
     return Utente(
-        id=row["id"],
-        nome=row["nome"],
-        email=row["email"],
-        password_hash=row["password_hash"],
-        ruolo=row["ruolo"],
+        id=row["id"], nome=row["nome"], email=row["email"],
+        password_hash=row["password_hash"], ruolo=row["ruolo"],
         creato_il=row["creato_il"],
     )
 
@@ -50,13 +54,25 @@ def get_user_by_id(user_id: int) -> Utente:
     if row is None:
         raise UserNotFoundError("Utente non trovato.")
     return Utente(
-        id=row["id"],
-        nome=row["nome"],
-        email=row["email"],
-        password_hash=row["password_hash"],
-        ruolo=row["ruolo"],
+        id=row["id"], nome=row["nome"], email=row["email"],
+        password_hash=row["password_hash"], ruolo=row["ruolo"],
         creato_il=row["creato_il"],
     )
+
+
+def list_staff_users() -> list[Utente]:
+    """Restituisce gli account operatore e amministratore."""
+    rows = get_db().execute(
+        "SELECT * FROM utenti WHERE ruolo IN ('operatore', 'admin') ORDER BY nome"
+    ).fetchall()
+    return [
+        Utente(
+            id=row["id"], nome=row["nome"], email=row["email"],
+            password_hash=row["password_hash"], ruolo=row["ruolo"],
+            creato_il=row["creato_il"],
+        )
+        for row in rows
+    ]
 
 
 def create_ticket(ticket: Ticket) -> int:
@@ -78,18 +94,16 @@ def create_ticket(ticket: Ticket) -> int:
 
 
 def _ticket_from_row(row) -> Ticket:
-    return Ticket(
-        id=row["id"],
-        utente_id=row["utente_id"],
-        oggetto=row["oggetto"],
-        descrizione=row["descrizione"],
-        categoria=row["categoria"],
-        urgenza=row["urgenza"],
-        stato=row["stato"],
-        risposta_ai=row["risposta_ai"],
-        creato_il=row["creato_il"],
+    """Converte una riga SQLite in un oggetto Ticket."""
+    ticket = Ticket(
+        id=row["id"], utente_id=row["utente_id"], oggetto=row["oggetto"],
+        descrizione=row["descrizione"], categoria=row["categoria"],
+        urgenza=row["urgenza"], stato=row["stato"],
+        risposta_ai=row["risposta_ai"], creato_il=row["creato_il"],
         aggiornato_il=row["aggiornato_il"],
     )
+    ticket.assegnato_a = row["assegnato_a"]
+    return ticket
 
 
 def get_ticket(ticket_id: int) -> Ticket:
@@ -106,7 +120,9 @@ def list_tickets(user_id: int | None = None) -> list[Ticket]:
     """Elenca i ticket; se indicato, limita la ricerca a un utente."""
     db = get_db()
     if user_id is None:
-        rows = db.execute("SELECT * FROM tickets ORDER BY creato_il DESC").fetchall()
+        rows = db.execute(
+            "SELECT * FROM tickets ORDER BY creato_il DESC"
+        ).fetchall()
     else:
         rows = db.execute(
             "SELECT * FROM tickets WHERE utente_id = ? ORDER BY creato_il DESC",
@@ -117,17 +133,59 @@ def list_tickets(user_id: int | None = None) -> list[Ticket]:
 
 def update_ticket_status(ticket_id: int, status: str) -> None:
     """Aggiorna lo stato di un ticket."""
-    ticket = get_ticket(ticket_id)
-    ticket.stato = Ticket.valida_stato(status)
-    from datetime import datetime, timezone
-
-    ticket.aggiornato_il = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    get_ticket(ticket_id)
+    valid_status = Ticket.valida_stato(status)
     db = get_db()
     db.execute(
         "UPDATE tickets SET stato = ?, aggiornato_il = ? WHERE id = ?",
-        (ticket.stato, ticket.aggiornato_il, ticket_id),
+        (valid_status, _now(), ticket_id),
     )
     db.commit()
+
+
+def assign_ticket(ticket_id: int, operator_id: int | None) -> None:
+    """Assegna il ticket a un operatore o lo rende non assegnato."""
+    get_ticket(ticket_id)
+    if operator_id is not None:
+        operator = get_user_by_id(operator_id)
+        if operator.ruolo not in {"operatore", "admin"}:
+            raise ValueError("Il ticket può essere assegnato solo a un operatore o admin.")
+    db = get_db()
+    db.execute(
+        "UPDATE tickets SET assegnato_a = ?, aggiornato_il = ? WHERE id = ?",
+        (operator_id, _now(), ticket_id),
+    )
+    db.commit()
+
+
+def add_ticket_message(ticket_id: int, author_id: int, message: str) -> int:
+    """Aggiunge un messaggio alla conversazione del ticket."""
+    get_ticket(ticket_id)
+    clean_message = message.strip()
+    if not clean_message or len(clean_message) > 5000:
+        raise ValueError("Il messaggio deve contenere da 1 a 5000 caratteri.")
+    cursor = get_db().execute(
+        """INSERT INTO ticket_messaggi (ticket_id, autore_id, messaggio, creato_il)
+           VALUES (?, ?, ?, ?)""",
+        (ticket_id, author_id, clean_message, _now()),
+    )
+    get_db().execute(
+        "UPDATE tickets SET aggiornato_il = ? WHERE id = ?", (_now(), ticket_id)
+    )
+    get_db().commit()
+    return int(cursor.lastrowid)
+
+
+def list_ticket_messages(ticket_id: int) -> list[dict]:
+    """Restituisce la cronologia con il nome e il ruolo dell'autore."""
+    rows = get_db().execute(
+        """SELECT m.id, m.ticket_id, m.autore_id, m.messaggio, m.creato_il,
+                  u.nome AS autore_nome, u.ruolo AS autore_ruolo
+           FROM ticket_messaggi m JOIN utenti u ON u.id = m.autore_id
+           WHERE m.ticket_id = ? ORDER BY m.creato_il, m.id""",
+        (ticket_id,),
+    ).fetchall()
+    return [dict(row) for row in rows]
 
 
 def save_ai_response(ticket_id: int, response: str) -> None:
@@ -138,3 +196,23 @@ def save_ai_response(ticket_id: int, response: str) -> None:
         "UPDATE tickets SET risposta_ai = ? WHERE id = ?", (response, ticket_id)
     )
     db.commit()
+
+
+def get_ticket_stats(user_id: int | None = None) -> dict[str, int]:
+    """Calcola le statistiche dei ticket, globali o di un singolo utente."""
+    db = get_db()
+    if user_id is None:
+        rows = db.execute(
+            "SELECT stato, COUNT(*) AS totale FROM tickets GROUP BY stato"
+        )
+    else:
+        rows = db.execute(
+            """SELECT stato, COUNT(*) AS totale FROM tickets
+               WHERE utente_id = ? GROUP BY stato""",
+            (user_id,),
+        )
+    stats = {"totale": 0, "APERTO": 0, "IN_LAVORAZIONE": 0, "CHIUSO": 0}
+    for row in rows:
+        stats[row["stato"]] = row["totale"]
+        stats["totale"] += row["totale"]
+    return stats
