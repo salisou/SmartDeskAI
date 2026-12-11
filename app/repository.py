@@ -233,6 +233,20 @@ def get_ticket_attachment(attachment_id: int) -> dict | None:
     return dict(row) if row else None
 
 
+def list_users() -> list[Utente]:
+    """Restituisce gli account senza esporre gli hash delle password."""
+    rows = get_db().execute(
+        "SELECT id, nome, email, ruolo, creato_il FROM utenti ORDER BY creato_il DESC"
+    ).fetchall()
+    return [
+        Utente(
+            id=row["id"], nome=row["nome"], email=row["email"],
+            ruolo=row["ruolo"], creato_il=row["creato_il"],
+        )
+        for row in rows
+    ]
+
+
 def get_ticket_stats(user_id: int | None = None) -> dict[str, int]:
 
     """Calcola le statistiche dei ticket, globali o di un singolo utente."""
