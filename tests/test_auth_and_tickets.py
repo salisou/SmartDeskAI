@@ -323,3 +323,25 @@ def test_ticket_puo_essere_assegnato_a_un_operatore(app):
         assign_ticket(ticket_id, operator_id)
         ticket = get_ticket(ticket_id)
         assert ticket.assegnato_a == operator_id
+
+
+def test_formatter_log_produce_json():
+    import json
+    import logging
+
+    from app.logging_config import JsonFormatter
+
+    record = logging.LogRecord(
+        name="smartdesk.test",
+        level=logging.INFO,
+        pathname=__file__,
+        lineno=1,
+        msg="Avvio test",
+        args=(),
+        exc_info=None,
+    )
+    payload = json.loads(JsonFormatter().format(record))
+    assert payload["level"] == "INFO"
+    assert payload["logger"] == "smartdesk.test"
+    assert payload["message"] == "Avvio test"
+    assert "timestamp" in payload
