@@ -88,9 +88,9 @@ La registrazione pubblica assegna sempre il ruolo `utente`.
 
 - Impostare `FLASK_ENV=production`, `SECRET_KEY` e un percorso database persistente.
 - Impostare `RATELIMIT_STORAGE_URI` su Redis o altro storage condiviso: `memory://` è adatto solo allo sviluppo con un singolo processo.
-- Servire l'applicazione dietro HTTPS con un server WSGI, ad esempio Waitress.
+- Servire l'applicazione dietro HTTPS e usare Waitress (già usato da `python run.py` quando il debug è disattivato).
 - I file caricati sono conservati in `instance/uploads`, fuori dalle cartelle pubbliche statiche. Sono ammessi solo PDF, PNG, JPG/JPEG e TXT e il limite HTTP è 5 MB.
-- Prima della produzione, aggiungere scansione antimalware degli allegati, logging strutturato, monitoraggio, backup verificati e test di sicurezza.
+- Prima della produzione, aggiungere scansione antimalware degli allegati, monitoraggio centralizzato, backup verificati e test di sicurezza.
 - Valutare un database server se aumentano utenti e richieste.
 
 ## Struttura
