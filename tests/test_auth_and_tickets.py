@@ -246,3 +246,53 @@ def test_database_in_memory_resta_disponibile_tra_le_richieste():
         assert row is not None
     response = memory_app.test_client().get("/")
     assert response.status_code == 200
+
+
+def test_migrazione_database_esistente_aggiunge_colonna_assegnazione(tmp_path):
+    import sqlite3
+
+    from app import create_app
+    from app.database import get_db
+
+    database = tmp_path / "legacy.db"
+    connection = sqlite3.connect(database)
+    connection.executescript(
+        """
+        CREATE TABLE utenti (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nome TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            password_hash TEXT NOT NULL,
+            ruolo TEXT NOT NULL DEFAULT 'utente',
+            creato_il TEXT NOT NULL
+        );
+        CREATE TABLE tickets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            utente_id INTEGER NOT NULL,
+            oggetto TEXT NOT NULL,
+            descrizione TEXT NOT NULL,
+            categoria TEXT NOT NULL DEFAULT 'GENERALE',
+            urgenza INTEGER NOT NULL DEFAULT 3,
+            stato TEXT NOT NULL DEFAULT 'APERTO',
+            risposta_ai TEXT,
+            creato_il TEXT NOT NULL,
+            aggiornato_il TEXT NOT NULL
+        );
+        """
+    )
+    connection.close()
+
+    migrated_app = create_app(
+        {
+            "TESTING": True,
+            "SECRET_KEY": "migration-test-secret",
+            "DATABASE": str(database),
+            "WTF_CSRF_ENABLED": False,
+            "RATELIMIT_ENABLED": False,
+        }
+    )
+    with migrated_app.app_context():
+        columns = {
+            row["name"] for row in get_db().execute("PRAGMA table_info(tickets)")
+        }
+        assert "assegnato_a" in columns
