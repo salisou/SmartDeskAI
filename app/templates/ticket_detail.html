@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <p class="eyebrow">TICKET #{{ ticket.id }}</p>
+  <h1>{{ ticket.oggetto }}</h1>
+  <div class="meta">Categoria: {{ ticket.categoria }} · Urgenza: {{ ticket.urgenza }}/5 · Stato: {{ ticket.stato.replace('_', ' ') }}</div>
+  <p class="description">{{ ticket.descrizione }}</p>
+  <form class="status-form" method="post" action="{{ url_for('tickets.change_status', ticket_id=ticket.id) }}">
+    <label>Modifica stato
+      <select name="stato">
+        <option value="APERTO" {% if ticket.stato == 'APERTO' %}selected{% endif %}>Aperto</option>
+        <option value="IN_LAVORAZIONE" {% if ticket.stato == 'IN_LAVORAZIONE' %}selected{% endif %}>In lavorazione</option>
+        <option value="CHIUSO" {% if ticket.stato == 'CHIUSO' %}selected{% endif %}>Chiuso</option>
+      </select>
+    </label>
+    <button class="button secondary" type="submit">Aggiorna stato</button>
+  </form>
+</section>
+<section class="panel">
+  <div class="page-heading"><h2>Assistente AI</h2>
+    <form method="post" action="{{ url_for('ai.ticket_suggestion', ticket_id=ticket.id) }}">
+      <button class="button" type="submit">Genera bozza</button>
+    </form>
+  </div>
+  {% if ticket.risposta_ai %}
+    <p class="description">{{ ticket.risposta_ai }}</p>
+    <p class="muted">La bozza deve essere verificata da un operatore prima dell'invio.</p>
+  {% else %}
+    <p>Nessuna bozza generata.</p>
+  {% endif %}
+</section>
+{% endblock %}

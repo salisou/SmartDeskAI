@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">AREA PERSONALE</p><h1>Ciao, {{ session.get('user_name') }}</h1></div>
+  <a class="button" href="{{ url_for('tickets.new_ticket') }}">Apri un ticket</a>
+</div>
+<section class="panel">
+  <h2>Ticket</h2>
+  {% if tickets %}
+    <div class="ticket-list">
+      {% for ticket in tickets %}
+        <a class="ticket-row" href="{{ url_for('tickets.ticket_detail', ticket_id=ticket.id) }}">
+          <span><strong>#{{ ticket.id }} · {{ ticket.oggetto }}</strong><small>{{ ticket.categoria }} · Urgenza {{ ticket.urgenza }}/5</small></span>
+          <span class="status">{{ ticket.stato.replace('_', ' ') }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p>Non hai ancora ticket. Puoi crearne uno con il pulsante qui sopra.</p>
+  {% endif %}
+</section>
+{% endblock %}
