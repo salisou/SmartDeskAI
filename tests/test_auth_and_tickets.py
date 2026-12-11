@@ -132,3 +132,52 @@ def test_statistiche_ticket_dashboard(client):
     response = client.get("/dashboard")
     assert b"Totale" in response.data
     assert b">1<" in response.data
+
+
+def test_upload_allegato_e_download_solo_con_permessi(client):
+    from io import BytesIO
+
+    register(client, "Grace Hopper", "grace@example.com")
+    client.post(
+        "/tickets/new",
+        data={
+            "oggetto": "Ticket con allegato",
+            "descrizione": "Verificare il documento.",
+            "categoria": "GENERALE",
+            "urgenza": "2",
+        },
+    )
+    response = client.post(
+        "/tickets/1/attachments",
+        data={"allegato": (BytesIO(b"documento di prova"), "diagnosi.txt")},
+        content_type="multipart/form-data",
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"diagnosi.txt" in response.data
+    download = client.get("/tickets/attachments/1")
+    assert download.status_code == 200
+    assert download.data == b"documento di prova"
+
+
+def test_upload_rifiuta_estensioni_non_consentite(client):
+    from io import BytesIO
+
+    register(client, "Grace Hopper", "grace@example.com")
+    client.post(
+        "/tickets/new",
+        data={
+            "oggetto": "Ticket con file",
+            "descrizione": "Descrizione di test.",
+            "categoria": "GENERALE",
+            "urgenza": "3",
+        },
+    )
+    response = client.post(
+        "/tickets/1/attachments",
+        data={"allegato": (BytesIO(b"script"), "payload.exe")},
+        content_type="multipart/form-data",
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"Formato non consentito" in response.data
