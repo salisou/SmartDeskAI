@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <p class="eyebrow">AMMINISTRAZIONE</p>
+  <h1>Gestione utenti</h1>
+  <div class="ticket-list">
+    {% for user in users %}
+    <div class="ticket-row">
+      <span><strong>{{ user.nome }}</strong><small>{{ user.email }}</small></span>
+      <span class="status">{{ user.ruolo }}</span>
+    </div>
+    {% else %}
+    <p>Nessun utente registrato.</p>
+    {% endfor %}
+  </div>
+</section>
+<section class="panel narrow">
+  <h2>Crea account operatore o amministratore</h2>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Nome<input name="nome" maxlength="80" required></label>
+    <label>Email<input type="email" name="email" required></label>
+    <label>Password iniziale<input type="password" name="password" minlength="12" required></label>
+    <label>Ruolo
+      <select name="ruolo"><option value="operatore">Operatore</option><option value="admin">Amministratore</option></select>
+    </label>
+    <button class="button" type="submit">Crea account</button>
+  </form>
+</section>
+{% endblock %}
