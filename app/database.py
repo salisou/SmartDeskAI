@@ -42,9 +42,6 @@ CREATE TABLE IF NOT EXISTS ticket_messaggi (
     FOREIGN KEY (autore_id) REFERENCES utenti (id) ON DELETE CASCADE
 );
 
-CREATE INDEX IF NOT EXISTS idx_tickets_utente_id ON tickets (utente_id);
-CREATE INDEX IF NOT EXISTS idx_tickets_stato ON tickets (stato);
-CREATE INDEX IF NOT EXISTS idx_tickets_assegnato_a ON tickets (assegnato_a);
 CREATE TABLE IF NOT EXISTS ticket_allegati (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     ticket_id INTEGER NOT NULL,
@@ -56,6 +53,9 @@ CREATE TABLE IF NOT EXISTS ticket_allegati (
     FOREIGN KEY (autore_id) REFERENCES utenti (id) ON DELETE CASCADE
 );
 
+CREATE INDEX IF NOT EXISTS idx_tickets_utente_id ON tickets (utente_id);
+CREATE INDEX IF NOT EXISTS idx_tickets_stato ON tickets (stato);
+CREATE INDEX IF NOT EXISTS idx_tickets_assegnato_a ON tickets (assegnato_a);
 CREATE INDEX IF NOT EXISTS idx_messaggi_ticket ON ticket_messaggi (ticket_id, creato_il);
 CREATE INDEX IF NOT EXISTS idx_allegati_ticket ON ticket_allegati (ticket_id);
 """
@@ -73,7 +73,7 @@ def connect_db(database_path: str) -> sqlite3.Connection:
 
 
 def _initialize_schema(connection: sqlite3.Connection) -> None:
-    """Crea le tabelle e aggiunge le colonne mancanti alle installazioni esistenti."""
+    """Crea le tabelle e aggiunge colonne mancanti alle installazioni esistenti."""
     connection.executescript(SCHEMA)
     columns = {
         row["name"] for row in connection.execute("PRAGMA table_info(tickets)")
