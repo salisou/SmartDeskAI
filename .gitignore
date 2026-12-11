@@ -37,3 +37,6 @@ uploads/
 # Sistema operativo
 .DS_Store
 Thumbs.db
+
+# Dati runtime e file caricati
+instance/
