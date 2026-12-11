@@ -10,12 +10,24 @@ tickets_bp = Blueprint("tickets", __name__, url_prefix="/tickets")
 
 
 def _require_login():
+    """Blocca le richieste prive di sessione autenticata."""
     if not session.get("user_id"):
         abort(401)
 
 
+def _require_staff():
+    """Consente le operazioni riservate a operatori e amministratori."""
+    _require_login()
+    if session.get("role") not in {"operatore", "admin"}:
+        abort(403)
+
+
 def _can_view(ticket: Ticket) -> bool:
-    return session.get("role") == "admin" or ticket.utente_id == session.get("user_id")
+    """Verifica che il ticket appartenga all'utente o sia accessibile allo staff."""
+    return (
+        session.get("role") in {"operatore", "admin"}
+        or ticket.utente_id == session.get("user_id")
+    )
 
 
 @tickets_bp.route("/new", methods=["GET", "POST"])
@@ -49,19 +61,18 @@ def ticket_detail(ticket_id: int):
         abort(404)
     if not _can_view(ticket):
         abort(403)
-    return render_template("ticket_detail.html", ticket=ticket)
+    is_staff = session.get("role") in {"operatore", "admin"}
+    return render_template("ticket_detail.html", ticket=ticket, is_staff=is_staff)
 
 
 @tickets_bp.post("/<int:ticket_id>/status")
 def change_status(ticket_id: int):
-    """Modifica lo stato del ticket."""
-    _require_login()
+    """Modifica lo stato del ticket solo per il personale di assistenza."""
+    _require_staff()
     try:
-        ticket = get_ticket(ticket_id)
+        get_ticket(ticket_id)
     except TicketNotFoundError:
         abort(404)
-    if not _can_view(ticket):
-        abort(403)
     status = request.form.get("stato", "")
     try:
         update_ticket_status(ticket_id, status)
