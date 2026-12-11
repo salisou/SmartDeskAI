@@ -198,7 +198,43 @@ def save_ai_response(ticket_id: int, response: str) -> None:
     db.commit()
 
 
+
+
+def add_ticket_attachment(
+    ticket_id: int, author_id: int, original_name: str, stored_name: str
+) -> int:
+    """Registra i metadati di un allegato già salvato in area privata."""
+    get_ticket(ticket_id)
+    cursor = get_db().execute(
+        """INSERT INTO ticket_allegati
+           (ticket_id, autore_id, nome_originale, nome_archivio, creato_il)
+           VALUES (?, ?, ?, ?, ?)""",
+        (ticket_id, author_id, original_name, stored_name, _now()),
+    )
+    get_db().commit()
+    return int(cursor.lastrowid)
+
+
+def list_ticket_attachments(ticket_id: int) -> list[dict]:
+    """Elenca gli allegati associati a un ticket."""
+    rows = get_db().execute(
+        """SELECT id, ticket_id, autore_id, nome_originale, creato_il
+           FROM ticket_allegati WHERE ticket_id = ? ORDER BY id""",
+        (ticket_id,),
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_ticket_attachment(attachment_id: int) -> dict | None:
+    """Recupera i metadati di un allegato tramite ID."""
+    row = get_db().execute(
+        "SELECT * FROM ticket_allegati WHERE id = ?", (attachment_id,)
+    ).fetchone()
+    return dict(row) if row else None
+
+
 def get_ticket_stats(user_id: int | None = None) -> dict[str, int]:
+
     """Calcola le statistiche dei ticket, globali o di un singolo utente."""
     db = get_db()
     if user_id is None:
