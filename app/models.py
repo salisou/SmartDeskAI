@@ -61,6 +61,7 @@ class Ticket:
     risposta_ai: str | None = None
     creato_il: str | None = None
     aggiornato_il: str | None = None
+    assegnato_a: int | None = None
 
     STATI_CONSENTITI = {"APERTO", "IN_LAVORAZIONE", "CHIUSO"}
     CATEGORIE_CONSENTITE = {
@@ -75,6 +76,8 @@ class Ticket:
         self.stato = self.stato.strip().upper()
         if self.utente_id <= 0:
             raise ValidationError("L'identificativo utente deve essere positivo.")
+        if self.assegnato_a is not None and self.assegnato_a <= 0:
+            raise ValidationError("L'identificativo dell'operatore deve essere positivo.")
         if not self.oggetto:
             raise ValidationError("L'oggetto del ticket è obbligatorio.")
         if len(self.oggetto) > 120:
