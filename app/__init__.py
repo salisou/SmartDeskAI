@@ -13,6 +13,7 @@ csrf = CSRFProtect()
 limiter = Limiter(key_func=get_remote_address, default_limits=[])
 
 # Le route importano limiter: l'estensione deve esistere prima dei Blueprint.
+from app.routes.admin import admin_bp
 from app.routes.ai import ai_bp
 from app.routes.auth import auth_bp
 from app.routes.main import main_bp
@@ -42,6 +43,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     csrf.init_app(app)
     limiter.init_app(app)
 
+    app.register_blueprint(admin_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(tickets_bp)
