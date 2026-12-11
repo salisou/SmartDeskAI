@@ -45,5 +45,5 @@ class ProductionConfig:
     SESSION_COOKIE_SECURE = True
     SESSION_COOKIE_SAMESITE = "Lax"
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024
-    MAX_CONTENT_LENGTH = 2 * 1024 * 1024
+    LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
     RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
