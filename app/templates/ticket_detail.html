@@ -5,7 +5,9 @@
   <h1>{{ ticket.oggetto }}</h1>
   <div class="meta">Categoria: {{ ticket.categoria }} · Urgenza: {{ ticket.urgenza }}/5 · Stato: {{ ticket.stato.replace('_', ' ') }}</div>
   <p class="description">{{ ticket.descrizione }}</p>
+  {% if is_staff %}
   <form class="status-form" method="post" action="{{ url_for('tickets.change_status', ticket_id=ticket.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>Modifica stato
       <select name="stato">
         <option value="APERTO" {% if ticket.stato == 'APERTO' %}selected{% endif %}>Aperto</option>
@@ -15,10 +17,13 @@
     </label>
     <button class="button secondary" type="submit">Aggiorna stato</button>
   </form>
+  {% endif %}
 </section>
+{% if is_staff %}
 <section class="panel">
   <div class="page-heading"><h2>Assistente AI</h2>
     <form method="post" action="{{ url_for('ai.ticket_suggestion', ticket_id=ticket.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="button" type="submit">Genera bozza</button>
     </form>
   </div>
@@ -29,4 +34,5 @@
     <p>Nessuna bozza generata.</p>
   {% endif %}
 </section>
+{% endif %}
 {% endblock %}
