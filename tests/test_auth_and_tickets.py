@@ -1,20 +1,20 @@
-"""Test essenziali del flusso web."""
+"""Test dei flussi web e dei controlli di autorizzazione."""
 
 from app.auth_utils import hash_password, verify_password
 from app.models import Utente
 from app.repository import create_user
 
 
-def test_registrazione_e_login(client):
-    response = client.post(
+def register(client, name, email):
+    return client.post(
         "/auth/register",
-        data={
-            "nome": "Ada Lovelace",
-            "email": "ada@example.com",
-            "password": "password-sicura",
-        },
+        data={"nome": name, "email": email, "password": "password-sicura-2026"},
         follow_redirects=True,
     )
+
+
+def test_registrazione_e_login(client):
+    response = register(client, "Ada Lovelace", "ada@example.com")
     assert response.status_code == 200
     assert b"Dashboard" in response.data
 
@@ -23,7 +23,7 @@ def test_password_viene_salvata_con_hash(app):
     with app.app_context():
         from app.database import get_db
 
-        hashed = hash_password("password-sicura")
+        hashed = hash_password("password-sicura-2026")
         user = Utente(
             nome="Alan Turing",
             email="alan@example.com",
@@ -34,19 +34,12 @@ def test_password_viene_salvata_con_hash(app):
             "SELECT password_hash FROM utenti WHERE id = ?", (user_id,)
         ).fetchone()
         assert row["password_hash"] == hashed
-        assert verify_password(hashed, "password-sicura")
+        assert verify_password(hashed, "password-sicura-2026")
         assert not verify_password(hashed, "password-errata")
 
 
 def test_un_utente_puo_creare_un_ticket(client):
-    client.post(
-        "/auth/register",
-        data={
-            "nome": "Grace Hopper",
-            "email": "grace@example.com",
-            "password": "password-sicura",
-        },
-    )
+    register(client, "Grace Hopper", "grace@example.com")
     response = client.post(
         "/tickets/new",
         data={
@@ -59,3 +52,47 @@ def test_un_utente_puo_creare_un_ticket(client):
     )
     assert response.status_code == 200
     assert b"Stampante non funzionante" in response.data
+
+
+def test_utente_non_autenticato_non_puo_creare_ticket(client):
+    response = client.get("/tickets/new")
+    assert response.status_code == 401
+
+
+def test_utente_non_puo_modificare_lo_stato_del_ticket(client):
+    register(client, "Grace Hopper", "grace@example.com")
+    client.post(
+        "/tickets/new",
+        data={
+            "oggetto": "Problema rete",
+            "descrizione": "Connessione assente.",
+            "categoria": "RETE",
+            "urgenza": "2",
+        },
+    )
+    response = client.post("/tickets/1/status", data={"stato": "CHIUSO"})
+    assert response.status_code == 403
+
+
+def test_utente_non_puo_vedere_ticket_di_un_altro_utente(client):
+    register(client, "Grace Hopper", "grace@example.com")
+    client.post(
+        "/tickets/new",
+        data={
+            "oggetto": "Ticket privato",
+            "descrizione": "Descrizione privata.",
+            "categoria": "GENERALE",
+            "urgenza": "3",
+        },
+    )
+    client.post("/auth/logout")
+    register(client, "Ada Lovelace", "ada@example.com")
+    response = client.get("/tickets/1")
+    assert response.status_code == 403
+
+
+def test_header_di_sicurezza_presenti(client):
+    response = client.get("/")
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert "Content-Security-Policy" in response.headers
