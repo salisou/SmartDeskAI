@@ -3,6 +3,7 @@
 <section class="panel narrow">
   <h1>Nuovo ticket</h1>
   <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>Oggetto<input name="oggetto" maxlength="120" required></label>
     <label>Descrizione<textarea name="descrizione" rows="6" required></textarea></label>
     <label>Categoria
