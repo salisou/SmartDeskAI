@@ -12,11 +12,14 @@ load_dotenv(BASE_DIR / ".env")
 class DevelopmentConfig:
     """Configurazione per lo sviluppo locale."""
 
-    SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-this-secret")
-    DEBUG = os.getenv("FLASK_DEBUG", "true").lower() == "true"
+    SECRET_KEY = os.getenv("SECRET_KEY")
+    DEBUG = os.getenv("FLASK_DEBUG", "false").lower() == "true"
     DATABASE = os.getenv("DATABASE_PATH", str(BASE_DIR / "data" / "smartdesk.db"))
     SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SECURE = False
     SESSION_COOKIE_SAMESITE = "Lax"
+    MAX_CONTENT_LENGTH = 2 * 1024 * 1024
+    RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
 
 
 class TestingConfig:
@@ -25,6 +28,8 @@ class TestingConfig:
     TESTING = True
     SECRET_KEY = "testing-secret"
     DATABASE = ":memory:"
+    WTF_CSRF_ENABLED = False
+    RATELIMIT_ENABLED = False
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
 
@@ -38,3 +43,5 @@ class ProductionConfig:
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SECURE = True
     SESSION_COOKIE_SAMESITE = "Lax"
+    MAX_CONTENT_LENGTH = 2 * 1024 * 1024
+    RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
