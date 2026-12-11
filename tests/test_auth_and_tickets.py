@@ -296,3 +296,30 @@ def test_migrazione_database_esistente_aggiunge_colonna_assegnazione(tmp_path):
             row["name"] for row in get_db().execute("PRAGMA table_info(tickets)")
         }
         assert "assegnato_a" in columns
+
+
+def test_ticket_puo_essere_assegnato_a_un_operatore(app):
+    from app.models import Ticket, Utente
+    from app.repository import assign_ticket, create_ticket, create_user, get_ticket
+
+    with app.app_context():
+        owner_id = create_user(
+            Utente(nome="Proprietario", email="owner@example.com")
+        )
+        operator_id = create_user(
+            Utente(
+                nome="Operatore",
+                email="operator@example.com",
+                ruolo="operatore",
+            )
+        )
+        ticket_id = create_ticket(
+            Ticket(
+                utente_id=owner_id,
+                oggetto="Richiesta di test",
+                descrizione="Verificare assegnazione ticket.",
+            )
+        )
+        assign_ticket(ticket_id, operator_id)
+        ticket = get_ticket(ticket_id)
+        assert ticket.assegnato_a == operator_id
