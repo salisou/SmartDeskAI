@@ -3,6 +3,7 @@
 <section class="panel narrow">
   <h1>Accedi</h1>
   <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>Email<input type="email" name="email" required autocomplete="email"></label>
     <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
     <button class="button" type="submit">Accedi</button>
