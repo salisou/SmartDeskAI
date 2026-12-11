@@ -2,6 +2,7 @@
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
+from app import limiter
 from app.auth_utils import hash_password, verify_password
 from app.exceptions import UserAlreadyExistsError, ValidationError
 from app.models import Utente
@@ -11,18 +12,19 @@ auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
 
 @auth_bp.route("/register", methods=["GET", "POST"])
+@limiter.limit("3 per hour", methods=["POST"])
 def register():
     """Registra un nuovo account standard."""
     if request.method == "POST":
         try:
+            password = request.form.get("password", "")
+            if len(password) < 10:
+                raise ValidationError("La password deve contenere almeno 10 caratteri.")
             user = Utente(
                 nome=request.form.get("nome", ""),
                 email=request.form.get("email", ""),
-                password_hash=hash_password(request.form.get("password", "")),
+                password_hash=hash_password(password),
             )
-            password = request.form.get("password", "")
-            if len(password) < 8:
-                raise ValidationError("La password deve contenere almeno 8 caratteri.")
             user_id = create_user(user)
             session.clear()
             session["user_id"] = user_id
@@ -36,6 +38,7 @@ def register():
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
+@limiter.limit("5 per minute", methods=["POST"])
 def login():
     """Autentica un utente tramite email e password."""
     if request.method == "POST":
