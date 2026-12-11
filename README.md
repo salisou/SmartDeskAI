@@ -1,26 +1,29 @@
 # SmartDesk AI
 
-Sistema Help Desk sviluppato con Python, Flask e SQLite. Consente agli utenti di aprire e consultare ticket e al personale di assistenza di gestirli. L'integrazione AI è opzionale e produce esclusivamente bozze da verificare.
+Sistema Help Desk sviluppato con Python, Flask e SQLite. Gli utenti possono aprire richieste di assistenza, seguire la conversazione e allegare documenti. Gli operatori gestiscono i ticket, mentre gli amministratori gestiscono gli account del personale. L'integrazione AI è opzionale e produce bozze da verificare.
 
 ## Funzionalità
 
-- Registrazione, login e logout.
-- Password memorizzate con hash Werkzeug.
-- Ruoli applicativi: utente, operatore e admin.
+- Registrazione, login e logout con password hash.
+- Ruoli: utente, operatore e admin.
 - Creazione ticket con categoria, urgenza e stato.
-- Separazione dei ticket per utente e accesso staff.
-- Aggiornamento dello stato e assegnazione dei ticket riservati allo staff.
-- Conversazione e cronologia messaggi per ogni ticket.
+- Accesso ai ticket controllato in base al proprietario e al ruolo.
+- Assegnazione ticket a operatori.
+- Aggiornamento dello stato riservato allo staff.
+- Conversazione e cronologia messaggi per ticket.
+- Allegati PDF, PNG, JPG/JPEG e TXT, massimo 5 MB.
+- Download degli allegati solo per utenti autorizzati sul ticket.
 - Dashboard con statistiche per stato.
-- Protezione CSRF dei form.
-- Limitazione dei tentativi di registrazione e login.
-- Intestazioni HTTP di sicurezza.
+- Pannello admin per creare account operatore e admin.
+- Protezione CSRF, rate limiting e intestazioni HTTP di sicurezza.
 - Bozza di risposta AI opzionale.
-- Database SQLite e test automatici.
+- Database SQLite, migrazioni additive e test pytest.
+- Pipeline GitHub Actions per test automatici.
 
 ## Requisiti
 
-Python 3.12 o superiore, pip e ambiente virtuale.
+- Python 3.12 o superiore.
+- pip e ambiente virtuale.
 
 ## Installazione su Windows PowerShell
 
@@ -35,13 +38,23 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Aprire `.env` e impostare una chiave segreta casuale lunga:
+Aprire `.env` e impostare `SECRET_KEY` con un valore casuale. Per generarlo:
 
 ```powershell
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Copiare il valore in `SECRET_KEY`. Non pubblicare mai il file `.env`.
+Non pubblicare mai il file `.env`.
+
+## Creazione del primo amministratore
+
+Dopo aver configurato `.env`, eseguire una sola volta:
+
+```powershell
+python -m scripts.create_admin
+```
+
+Il programma chiede nome, email e password. La password deve contenere almeno 12 caratteri. Dopo il primo accesso, l'amministratore può creare account operatore e altri amministratori da **Amministrazione**.
 
 ## Avvio e test
 
@@ -61,38 +74,38 @@ OPENAI_API_KEY=la-tua-chiave
 OPENAI_MODEL=gpt-4.1-mini
 ```
 
-Le funzioni AI sono riservate al personale di assistenza. La risposta generata è una bozza e deve essere verificata prima dell'invio. Non inserire password, token o dati personali non necessari nei ticket.
+La funzione AI è riservata allo staff. La risposta generata è una bozza e deve essere verificata prima dell'invio. Non inserire password, token o dati personali non necessari nei ticket.
 
 ## Ruoli
 
-- `utente`: crea ticket e consulta esclusivamente i propri.
-- `operatore`: consulta tutti i ticket, aggiorna gli stati e genera bozze AI.
-- `admin`: dispone dei permessi dello staff.
+- `utente`: crea ticket, invia messaggi e consulta i propri ticket.
+- `operatore`: consulta i ticket, assegna/gestisce lo stato e genera bozze AI.
+- `admin`: dispone dei permessi dello staff e gestisce gli account interni.
 
-La registrazione pubblica assegna sempre il ruolo `utente`. Non modificare manualmente i ruoli su un ambiente esposto a Internet: la procedura amministrativa dedicata deve essere aggiunta prima di una gestione utenti in produzione.
+La registrazione pubblica assegna sempre il ruolo `utente`.
 
 ## Sicurezza e produzione
 
 - Impostare `FLASK_ENV=production`, `SECRET_KEY` e un percorso database persistente.
-- Impostare `RATELIMIT_STORAGE_URI` su Redis o altro storage condiviso: lo storage in memoria è adatto solo allo sviluppo con un singolo processo.
+- Impostare `RATELIMIT_STORAGE_URI` su Redis o altro storage condiviso: `memory://` è adatto solo allo sviluppo con un singolo processo.
 - Servire l'applicazione dietro HTTPS con un server WSGI, ad esempio Waitress.
-- Eseguire backup regolari del database.
-- Configurare logging e monitoraggio centralizzati.
+- I file caricati sono conservati in `instance/uploads`, fuori dalle cartelle pubbliche statiche. Sono ammessi solo PDF, PNG, JPG/JPEG e TXT e il limite HTTP è 5 MB.
+- Prima della produzione, aggiungere scansione antimalware degli allegati, logging strutturato, monitoraggio, backup verificati e test di sicurezza.
 - Valutare un database server se aumentano utenti e richieste.
-- Eseguire test e revisione di sicurezza prima della messa online.
 
 ## Struttura
 
 ```text
 app/
-  routes/       Blueprint Flask
+  routes/       Blueprint Flask (auth, admin, tickets, AI)
   templates/    Pagine Jinja
   static/       CSS e risorse
   models.py     Modelli Utente e Ticket
   repository.py Accesso ai dati
-  database.py   SQLite
+  database.py   SQLite e migrazioni
   exceptions.py Eccezioni applicative
   ai_service.py Integrazione AI
+scripts/        Utility amministrative
 tests/          Test pytest
 config.py       Configurazioni
 run.py          Avvio locale
@@ -100,4 +113,4 @@ run.py          Avvio locale
 
 ## Stato del progetto
 
-La branch `feature/helpdesk-core` contiene la base applicativa e le prime misure di sicurezza. La branch include assegnazione dei ticket, cronologia conversazioni e statistiche di base. Upload allegati e gestione completa degli utenti da pannello amministrativo restano da completare e verificare.
+La branch `feature/helpdesk-core` contiene le funzionalità Help Desk elencate sopra. La pipeline automatica ha verificato una prima versione con 13 test superati; dopo gli ultimi interventi su allegati e amministrazione è necessario attendere una nuova esecuzione CI prima del merge.
