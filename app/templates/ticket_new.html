@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel narrow">
+  <h1>Nuovo ticket</h1>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Oggetto<input name="oggetto" maxlength="120" required></label>
+    <label>Descrizione<textarea name="descrizione" rows="6" required></textarea></label>
+    <label>Categoria
+      <select name="categoria">
+        <option>GENERALE</option><option>HARDWARE</option><option>SOFTWARE</option>
+        <option>RETE</option><option>ACCOUNT</option><option>ALTRO</option>
+      </select>
+    </label>
+    <label>Urgenza
+      <select name="urgenza">
+        <option value="1">1 - Bassa</option><option value="2">2</option>
+        <option value="3" selected>3 - Media</option><option value="4">4</option>
+        <option value="5">5 - Critica</option>
+      </select>
+    </label>
+    <button class="button" type="submit">Crea ticket</button>
+  </form>
+</section>
+{% endblock %}

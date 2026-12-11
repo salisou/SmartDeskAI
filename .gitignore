@@ -29,6 +29,11 @@ data/
 
 # Upload
 uploads/
+instance/
+
+# Backup con dati personali
+backups/
+*.zip
 
 # Editor
 .vscode/

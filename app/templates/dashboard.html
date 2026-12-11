@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">{% if is_staff %}AREA OPERATORE{% else %}AREA PERSONALE{% endif %}</p><h1>Ciao, {{ session.get('user_name') }}</h1></div>
+  {% if not is_staff %}<a class="button" href="{{ url_for('tickets.new_ticket') }}">Apri un ticket</a>{% endif %}
+</div>
+<section class="stats-grid">
+  <article class="panel"><small>Totale</small><h2>{{ stats.totale }}</h2></article>
+  <article class="panel"><small>Aperti</small><h2>{{ stats.APERTO }}</h2></article>
+  <article class="panel"><small>In lavorazione</small><h2>{{ stats.IN_LAVORAZIONE }}</h2></article>
+  <article class="panel"><small>Chiusi</small><h2>{{ stats.CHIUSO }}</h2></article>
+</section>
+<section class="panel">
+  <h2>{% if is_staff %}Tutti i ticket{% else %}I miei ticket{% endif %}</h2>
+  {% if tickets %}
+    <div class="ticket-list">
+      {% for ticket in tickets %}
+        <a class="ticket-row" href="{{ url_for('tickets.ticket_detail', ticket_id=ticket.id) }}">
+          <span><strong>#{{ ticket.id }} · {{ ticket.oggetto }}</strong><small>{{ ticket.categoria }} · Urgenza {{ ticket.urgenza }}/5</small></span>
+          <span class="status">{{ ticket.stato.replace('_', ' ') }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p>{% if is_staff %}Non ci sono ticket da gestire.{% else %}Non hai ancora ticket. Puoi crearne uno con il pulsante qui sopra.{% endif %}</p>
+  {% endif %}
+</section>
+{% endblock %}
