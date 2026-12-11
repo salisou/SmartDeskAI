@@ -55,7 +55,6 @@ CREATE TABLE IF NOT EXISTS ticket_allegati (
 
 CREATE INDEX IF NOT EXISTS idx_tickets_utente_id ON tickets (utente_id);
 CREATE INDEX IF NOT EXISTS idx_tickets_stato ON tickets (stato);
-CREATE INDEX IF NOT EXISTS idx_tickets_assegnato_a ON tickets (assegnato_a);
 CREATE INDEX IF NOT EXISTS idx_messaggi_ticket ON ticket_messaggi (ticket_id, creato_il);
 CREATE INDEX IF NOT EXISTS idx_allegati_ticket ON ticket_allegati (ticket_id);
 """
@@ -83,6 +82,9 @@ def _initialize_schema(connection: sqlite3.Connection) -> None:
             "ALTER TABLE tickets ADD COLUMN assegnato_a INTEGER "
             "REFERENCES utenti(id) ON DELETE SET NULL"
         )
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS idx_tickets_assegnato_a ON tickets (assegnato_a)"
+    )
     connection.commit()
 
 
