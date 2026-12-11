@@ -1,0 +1,39 @@
+.idea/
+
+# Ambiente virtuale
+.venv/
+venv/
+
+# Variabili e segreti
+.env
+.env.*
+
+# Consenti il modello pubblico
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Test e cache
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Database locali
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Upload
+uploads/
+
+# Editor
+.vscode/
+.idea/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
