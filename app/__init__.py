@@ -8,6 +8,7 @@ from flask_limiter.util import get_remote_address
 from flask_wtf.csrf import CSRFProtect
 
 from app.database import init_app as init_database
+from app.logging_config import configure_logging
 
 csrf = CSRFProtect()
 limiter = Limiter(key_func=get_remote_address, default_limits=[])
@@ -39,6 +40,7 @@ def create_app(test_config: dict | None = None) -> Flask:
             "SECRET_KEY non configurata. Definirla nella variabile d'ambiente o nel file .env."
         )
 
+    configure_logging(app)
     init_database(app)
     csrf.init_app(app)
     limiter.init_app(app)
