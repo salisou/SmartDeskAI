@@ -96,3 +96,39 @@ def test_header_di_sicurezza_presenti(client):
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert response.headers["X-Frame-Options"] == "DENY"
     assert "Content-Security-Policy" in response.headers
+
+
+def test_conversazione_ticket_e_visibile_al_proprietario(client):
+    register(client, "Grace Hopper", "grace@example.com")
+    client.post(
+        "/tickets/new",
+        data={
+            "oggetto": "Errore applicazione",
+            "descrizione": "L'applicazione si chiude.",
+            "categoria": "SOFTWARE",
+            "urgenza": "3",
+        },
+    )
+    response = client.post(
+        "/tickets/1/messages",
+        data={"messaggio": "Ho riavviato il programma, il problema persiste."},
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"il problema persiste" in response.data
+
+
+def test_statistiche_ticket_dashboard(client):
+    register(client, "Grace Hopper", "grace@example.com")
+    client.post(
+        "/tickets/new",
+        data={
+            "oggetto": "Problema stampante",
+            "descrizione": "La stampante non risponde.",
+            "categoria": "HARDWARE",
+            "urgenza": "2",
+        },
+    )
+    response = client.get("/dashboard")
+    assert b"Totale" in response.data
+    assert b">1<" in response.data
