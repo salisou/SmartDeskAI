@@ -101,8 +101,8 @@ def _ticket_from_row(row) -> Ticket:
         urgenza=row["urgenza"], stato=row["stato"],
         risposta_ai=row["risposta_ai"], creato_il=row["creato_il"],
         aggiornato_il=row["aggiornato_il"],
+        assegnato_a=row["assegnato_a"],
     )
-    ticket.assegnato_a = row["assegnato_a"]
     return ticket
 
 
